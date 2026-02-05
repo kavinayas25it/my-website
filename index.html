@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KEC Food Court</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<style>
+*{box-sizing:border-box;font-family:"Segoe UI",sans-serif}
+
+body{
+  margin:0;
+  background:url("https://images.unsplash.com/photo-1504674900247-0877df9cc836");
+  background-size:cover;
+  background-attachment:fixed;
+  color:#222;
+}
+body.dark{
+  background:url("https://images.unsplash.com/photo-1495195134817-aeb325a55b65");
+  background-size:cover;
+  color:#f2f2f2;
+}
+
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 20px;
+  background:#fff;
+}
+body.dark header{background:#2b2b2b}
+header img{height:50px}
+
+.container{
+  max-width:950px;
+  margin:20px auto;
+  background:#fff;
+  padding:20px;
+  border-radius:16px;
+}
+body.dark .container{background:#2a2a2a}
+
+.step{animation:fadeSlide .5s ease}
+@keyframes fadeSlide{
+  from{opacity:0;transform:translateY(15px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.hidden{display:none}
+
+button{
+  padding:10px 18px;
+  border:none;
+  border-radius:8px;
+  background:#8e0e00;
+  color:#fff;
+  cursor:pointer;
+}
+.back{background:#555}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:20px;
+}
+.card{
+  background:#f6f6f6;
+  padding:20px;
+  border-radius:14px;
+  text-align:center;
+  cursor:pointer;
+  transition:transform .25s ease, box-shadow .25s ease;
+}
+.card:hover{
+  transform:translateY(-6px);
+  box-shadow:0 12px 25px rgba(0,0,0,.25);
+}
+body.dark .card{background:#3a3a3a}
+
+.menu{
+  background:#f7f7f7;
+  padding:20px;
+  border-radius:14px;
+}
+body.dark .menu{background:#3a3a3a}
+
+footer{text-align:center;padding:15px;color:#fff}
+</style>
+</head>
+
+<body>
+
+<header>
+  <img src="kec_logo.png">
+  <h3>Kongu Engineering College – Food Court</h3>
+  <button onclick="toggleDark()">Dark / Light</button>
+</header>
+
+<div class="container">
+
+<div id="step1" class="step">
+<h3>You are</h3>
+<button onclick="go('details')">Student</button>
+<button onclick="go('details')">Staff</button>
+</div>
+
+<div id="details" class="step hidden">
+<h3>Details</h3>
+<input placeholder="Roll No (Student only)"><br><br>
+<input placeholder="Department"><br><br>
+<input placeholder="Phone Number"><br><br>
+<button onclick="go('vegNonVeg')">Next</button>
+</div>
+
+<div id="vegNonVeg" class="step hidden">
+<h3>Preference</h3>
+<button onclick="setType('veg')">Veg</button>
+<button onclick="setType('nonveg')">Non-Veg</button>
+</div>
+
+<div id="categories" class="step hidden">
+<h3>Select Category</h3>
+<div class="grid" id="categoryGrid"></div><br>
+<button class="back" onclick="go('vegNonVeg')">Back</button>
+</div>
+
+<div id="menuStep" class="step hidden">
+<h3 id="menuTitle"></h3>
+<div class="menu" id="menuItems"></div><br>
+<button class="back" onclick="go('categories')">Back</button>
+<button onclick="go('payment')">Proceed to Payment</button>
+</div>
+
+<!-- PAYMENT STEP -->
+<div id="payment" class="step hidden">
+<h3>Mode of Payment</h3>
+<input type="radio" name="pay" onclick="showQR(false)"> Pay on Delivery<br><br>
+<input type="radio" name="pay" onclick="showQR(true)"> GPay / UPI<br><br>
+
+<img id="qr" src="gpay_qr.png" style="width:180px;display:none"><br><br>
+
+<button onclick="generateBill()">Confirm & Generate Bill</button>
+</div>
+
+<div id="billStep" class="step hidden">
+<div class="menu" id="billBox"></div><br>
+<button onclick="downloadBill()">Download Bill</button>
+</div>
+
+</div>
+
+<footer>Contact: kavinayas06@gmail.com</footer>
+
+<script>
+let foodType="",category="";
+
+const menus={
+veg:{
+"Noodles":[["Paneer Noodles",90],["Gobi Noodles",80],["Mushroom Noodles",90],["Veg Noodles",70],["Veg Schezwan Noodles",80]],
+"Fried Rice":[["Paneer Fried Rice",100],["Gobi Fried Rice",90],["Mushroom Fried Rice",100],["Veg Fried Rice",80]],
+"Roast":[["Paneer Roast",110],["Mushroom Roast",100],["Podi Roast",90]],
+"Starters":[["Paneer Manchurian",110],["Gobi Manchurian",90],["Mushroom Pepper",100],["Baby Corn Manchurian",95],["Mushroom 65",100]],
+"Juice":[["Apple",40],["Orange",35],["Mango",45],["Watermelon",30],["Sathukudi",40],["Pineapple",45]]
+},
+nonveg:{
+"Noodles":[["Egg Noodles",80],["Egg Schezwan Noodles",90],["Chicken Noodles",110]],
+"Fried Rice":[["Egg Fried Rice",90],["Chicken Fried Rice",120]],
+"Roast":[["Egg Roast",90],["Ghee Roast",100],["Masala Roast",100]],
+"Starters":[["Chicken Maharani",140],["Chicken Pallipalayam",150],["Chettinad Chicken",150],["Pepper Chicken",140],["Chicken 65",130]],
+"Biriyani":[["Chicken Biriyani",150]],
+"Gravy":[["Plain Gravy",90],["Chettinad Chicken Gravy",130],["Pepper Chicken Gravy",130],["Chicken Pallipalayam Gravy",140]]
+}
+};
+
+function toggleDark(){document.body.classList.toggle("dark")}
+
+function go(id){
+document.querySelectorAll(".step").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+function setType(t){
+foodType=t;
+go("categories");
+const g=document.getElementById("categoryGrid");
+g.innerHTML="";
+Object.keys(menus[t]).forEach(c=>{
+g.innerHTML+=`<div class="card" onclick="openMenu('${c}')">${c}</div>`;
+});
+}
+
+function openMenu(c){
+category=c;
+go("menuStep");
+menuTitle.innerText=c;
+menuItems.innerHTML="";
+menus[foodType][c].forEach(i=>{
+menuItems.innerHTML+=`<input type="checkbox" data-name="${i[0]}" data-price="${i[1]}"> ${i[0]} – ₹${i[1]}<br>`;
+});
+}
+
+function showQR(show){
+document.getElementById("qr").style.display=show?"block":"none";
+}
+
+function generateBill(){
+let total=0,list="";
+document.querySelectorAll("input[type=checkbox]:checked").forEach(i=>{
+total+=+i.dataset.price;
+list+=`${i.dataset.name} – ₹${i.dataset.price}<br>`;
+});
+const billNo="KEC-"+Math.floor(1000+Math.random()*9000);
+billBox.innerHTML=`<b>Kongu Engineering College</b><br>
+Bill No: ${billNo}<br>
+Date: ${new Date().toLocaleString()}<br><br>
+${list}<br><b>Total: ₹${total}</b>`;
+go("billStep");
+}
+
+function downloadBill(){
+html2canvas(billBox).then(c=>{
+let a=document.createElement("a");
+a.download="KEC_Bill.jpg";
+a.href=c.toDataURL();
+a.click();
+});
+}
+</script>
+
+</body>
+</html>
